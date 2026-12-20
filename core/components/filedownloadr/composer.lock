@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e0db8b927e67c67eb09a8a3b9096417",
+    "content-hash": "a5d2faf5c839ee6e21c8fdf9c120b6aa",
     "packages": [
         {
             "name": "ip2location/ipinfodb-php",

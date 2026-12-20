@@ -33,7 +33,7 @@
   transition: 0.5s;
 }
 .fd-upload-form input[type=file]::file-selector-button:hover {
-  background-color: rgb(216.75, 216.75, 216.75);
+  background-color: rgb(85%, 85%, 85%);
 }
 .fd-upload-form input[type=text] {
   padding: 5px 10px;
@@ -51,7 +51,7 @@
   transition: 0.5s;
 }
 .fd-upload-form .fd-file-button:hover {
-  background-color: rgb(113.7688679245, 21.7311320755, 21.7311320755);
+  background-color: rgb(44.6152423233%, 8.5220125786%, 8.5220125786%);
 }
 
 table.fd-table {

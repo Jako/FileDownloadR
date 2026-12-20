@@ -49,7 +49,7 @@ class FileDownloadR
      * The version
      * @var string $version
      */
-    public $version = '3.3.2';
+    public $version = '3.3.3';
 
     /**
      * The class options
@@ -1538,7 +1538,8 @@ class FileDownloadR
         }
         $phs = $this->options;
         foreach ($contents as $k => $v) {
-            $phs[$this->getOption('prefix') . $k] = $v;
+            // The directory and file names must not be parsed as MODX tags
+            $phs[$this->getOption('prefix') . $k] = $this->escapeTags($v);
         }
         return $this->parse->getChunk($this->getOption('tplDir'), $phs);
     }
@@ -1684,7 +1685,8 @@ class FileDownloadR
                     $value[$k] = htmlspecialchars($v);
                 }
             }
-            $phs[$this->getOption('prefix') . $key] = $value;
+            // The file names of uploaded files must not be parsed as MODX tags
+            $phs[$this->getOption('prefix') . $key] = $this->escapeTags($value);
         }
         return $this->parse->getChunk($this->getOption('tplFile'), $phs);
     }
@@ -2055,12 +2057,20 @@ class FileDownloadR
 
         if ($this->isAllowed('uploadGroups')) {
             // A file has been uploaded and no errors have occurred
-            if (!empty($_FILES) && is_array($_FILES['fdupload']) && $_FILES['fdupload']['error'] == UPLOAD_ERR_OK) {
+            if (isset($_FILES['fdupload']) && is_array($_FILES['fdupload']) && ($_FILES['fdupload']['error'] ?? null) === UPLOAD_ERR_OK) {
                 $type = mime_content_type($_FILES['fdupload']['tmp_name']);
                 if (in_array($type, $allowedTypes)) {
                     if (filesize($_FILES['fdupload']['tmp_name']) <= (int)$this->getOption('uploadMaxSize')) {
                         $mimes = new MimeTypes;
-                        $fileName = pathinfo($_FILES['fdupload']['name'], PATHINFO_FILENAME) . '.' . $mimes->getExtension($type);
+                        // Clean the file name sent by the client, it is shown in the file list
+                        $fileName = $this->modx->filterPathSegment(pathinfo($_FILES['fdupload']['name'], PATHINFO_FILENAME));
+                        $extension = $mimes->getExtension($type);
+                        if (empty($extension)) {
+                            // Without a known extension for the MIME type no valid file name can be built
+                            $this->setError($this->modx->lexicon('filedownloadr.upload_err_not_allowed'));
+                            return false;
+                        }
+                        $fileName = ($fileName ?: 'upload') . '.' . $extension;
                     } else {
                         $this->setError($this->modx->lexicon('filedownloadr.upload_err_filesize', [
                             'maxsize' => $this->humanFilesize($this->getOption('uploadMaxSize'), 0)
@@ -2102,11 +2112,17 @@ class FileDownloadR
             if (empty($this->mediaSource)) {
                 $fileCount = count(glob($filePath . $this->getOption('directorySeparator') . "*"));
                 if (!$this->getOption('uploadMaxCount') || $fileCount < (int)$this->getOption('uploadMaxCount')) {
-                    if (file_exists($filePath . $this->getOption('directorySeparator') . $fileName)) {
-                        $this->setError($this->modx->lexicon('filedownloadr.upload_err_exists'));
+                    $target = $filePath . $this->getOption('directorySeparator') . $fileName;
+                    // Reserve the file name atomically ('x' fails if the file exists), so two
+                    // uploads with the same name can't overwrite each other
+                    $reserved = @fopen($target, 'x');
+                    if ($reserved === false) {
+                        $this->setError($this->modx->lexicon(file_exists($target) ? 'filedownloadr.upload_err_exists' : 'filedownloadr.upload_err_not_writable'));
                         return false;
                     }
-                    if (!move_uploaded_file($_FILES['fdupload']['tmp_name'], $filePath . $this->getOption('directorySeparator') . $fileName)) {
+                    fclose($reserved);
+                    if (!move_uploaded_file($_FILES['fdupload']['tmp_name'], $target)) {
+                        @unlink($target);
                         $this->setError($this->modx->lexicon('filedownloadr.upload_err_not_writable'));
                         return false;
                     }
@@ -2519,5 +2535,20 @@ class FileDownloadR
         }
 
         return sprintf("%.{$dec}f %s", $bytes / (1024 ** $factor), $size[$factor]);
+    }
+
+    /**
+     * Escape the MODX tags in values set by visitors or in file names, because the
+     * placeholders of a chunk are parsed again after they are replaced
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    public function escapeTags($value)
+    {
+        if (is_array($value)) {
+            return array_map([$this, 'escapeTags'], $value);
+        }
+        return (is_string($value)) ? str_replace(['[', ']'], ['&#91;', '&#93;'], $value) : $value;
     }
 }

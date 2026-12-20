@@ -4,7 +4,7 @@
   "description": "Manage downloadable files without revealing the file url",
   "author": "Rico Goldsky <goldsky@virtudraft.com>",
   "private": true,
-  "version": "3.3.2",
+  "version": "3.3.3",
   "phpversion": "7.4",
   "modxversion": "2.8",
   "startYear": "2023",
@@ -14,11 +14,11 @@
     "build:sass": "node build.js sass"
   },
   "devDependencies": {
-    "autoprefixer": "^10.6.1",
-    "cssnano": "^9.9.0",
-    "postcss": "^8.5.31",
-    "sass": "^1.106.1",
-    "terser": "^5.51.2"
+    "autoprefixer": "^10.7.1",
+    "cssnano": "^10.2.0",
+    "postcss": "^8.5.35",
+    "sass": "^2.2.0",
+    "terser": "^5.51.4"
   },
   "browserslist": [
     "> 1%",

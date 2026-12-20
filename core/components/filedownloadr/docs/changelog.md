@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.3] - 2026-12-20
+
+### Fixed
+
+- Escape MODX tags in the directory and file names of the file list
+- Clean the file names of uploaded files with the MODX path segment filter
+- Don't log the suppressed open_basedir warnings of Composer during the installation
+- Reject uploads of a MIME type without a known file extension instead of saving a file name without extension
+- Fix the undefined array key warning if an upload request has no upload field
+- Reserve the file name of an upload atomically, so two uploads with the same name can't overwrite each other
+
 ## [3.3.2] - 2026-02-24
 
 ### Fixed
